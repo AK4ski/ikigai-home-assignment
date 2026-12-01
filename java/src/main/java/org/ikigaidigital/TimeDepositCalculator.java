@@ -6,15 +6,15 @@ import java.util.List;
 
 public class TimeDepositCalculator {
 
+    private static final int MONTHS_PER_YEAR = 12;
     private static final double BASIC_ANNUAL_RATE = 0.01;
     private static final double STUDENT_ANNUAL_RATE = 0.03;
     private static final double PREMIUM_ANNUAL_RATE = 0.05;
-    private static final int MONTHS_PER_YEAR = 12;
 
     private static final int DAYS_WITHOUT_INTEREST = 30;
     private static final int PREMIUM_DAYS_WITHOUT_INTEREST = 45;
 
-    // TODO: currently there is no interest after 1 year
+    // TODO: check and share current assumption for no interest after an year
     private static final int STUDENT_LAST_DAY_WITH_INTEREST = 365;
 
     public void updateBalance(List<TimeDeposit> deposits) {
@@ -38,7 +38,10 @@ public class TimeDepositCalculator {
             }
         }
 
-        double roundedInterest = new BigDecimal(interest).setScale(2, RoundingMode.HALF_UP).doubleValue();
-        deposit.setBalance(deposit.getBalance() + roundedInterest);
+        deposit.setBalance(deposit.getBalance() + roundToCents(interest));
+    }
+
+    private double roundToCents(double amount) {
+        return new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }
