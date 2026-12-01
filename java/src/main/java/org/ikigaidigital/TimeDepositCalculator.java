@@ -5,6 +5,18 @@ import java.math.RoundingMode;
 import java.util.List;
 
 public class TimeDepositCalculator {
+
+    private static final double BASIC_ANNUAL_RATE = 0.01;
+    private static final double STUDENT_ANNUAL_RATE = 0.03;
+    private static final double PREMIUM_ANNUAL_RATE = 0.05;
+    private static final int MONTHS_PER_YEAR = 12;
+
+    private static final int DAYS_WITHOUT_INTEREST = 30;
+    private static final int PREMIUM_DAYS_WITHOUT_INTEREST = 45;
+
+    // TODO: currently there is no interest after 1 year
+    private static final int STUDENT_LAST_DAY_WITH_INTEREST = 365;
+
     public void updateBalance(List<TimeDeposit> deposits) {
         deposits.forEach(this::addMonthlyInterest);
     }
@@ -12,17 +24,17 @@ public class TimeDepositCalculator {
     private void addMonthlyInterest(TimeDeposit deposit) {
         double interest = 0;
 
-        if (deposit.getDays() > 30) {
+        if (deposit.getDays() > DAYS_WITHOUT_INTEREST) {
             if (deposit.getPlanType().equals("student")) {
-                if (deposit.getDays() < 366) {
-                    interest += deposit.getBalance() * 0.03 / 12;
+                if (deposit.getDays() <= STUDENT_LAST_DAY_WITH_INTEREST) {
+                    interest += deposit.getBalance() * STUDENT_ANNUAL_RATE / MONTHS_PER_YEAR;
                 }
             } else if (deposit.getPlanType().equals("premium")) {
-                if (deposit.getDays() > 45) {
-                    interest += deposit.getBalance() * 0.05 / 12;
+                if (deposit.getDays() > PREMIUM_DAYS_WITHOUT_INTEREST) {
+                    interest += deposit.getBalance() * PREMIUM_ANNUAL_RATE / MONTHS_PER_YEAR;
                 }
             } else if (deposit.getPlanType().equals("basic")) {
-                interest += deposit.getBalance() * 0.01 / 12;
+                interest += deposit.getBalance() * BASIC_ANNUAL_RATE / MONTHS_PER_YEAR;
             }
         }
 
