@@ -14,7 +14,6 @@ public class TimeDepositCalculator {
     private static final int DAYS_WITHOUT_INTEREST = 30;
     private static final int PREMIUM_DAYS_WITHOUT_INTEREST = 45;
 
-    // TODO: check and share current assumption for no interest after an year
     private static final int STUDENT_LAST_DAY_WITH_INTEREST = 365;
 
     public void updateBalance(List<TimeDeposit> deposits) {
