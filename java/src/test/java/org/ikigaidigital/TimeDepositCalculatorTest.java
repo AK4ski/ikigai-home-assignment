@@ -4,22 +4,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static java.util.stream.IntStream.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class TimeDepositCalculatorTest {
-    @Test
-    public void updateBalance_Test() {
-        TimeDepositCalculator calc = new TimeDepositCalculator();
-        List<TimeDeposit> plans = Arrays.asList(
-            new TimeDeposit(1,"basic", 1234567.00, 45)
-        );
-        calc.updateBalance(plans);
-
-        assertThat(1).isEqualTo(1);
-    }
 
     @Nested
     class CompareWithOriginal {
@@ -121,6 +111,96 @@ public class TimeDepositCalculatorTest {
             TimeDeposit toDeposit(int id) {
                 return new TimeDeposit(id, planType, balance, days);
             }
+        }
+    }
+
+    @Nested
+    class InterestRules {
+
+        private static final double BALANCE = 10_000.00;
+        private final TimeDepositCalculator calculator = new TimeDepositCalculator();
+
+        @Test
+        void basicEarnsOnePercentAYearAfterThirtyDays() {
+            assertThat(balanceAfterUpdate("basic", 29)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("basic", 30)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("basic", 31)).isEqualTo(10_008.33);
+        }
+
+        @Test
+        void studentEarnsThreePercentAYearAfterThirtyDays() {
+            assertThat(balanceAfterUpdate("student", 29)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("student", 30)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("student", 31)).isEqualTo(10_025.00);
+        }
+
+        @Test
+        void studentEarnsNothingAfterOneYear() {
+            assertThat(balanceAfterUpdate("student", 364)).isEqualTo(10_025.00);
+            assertThat(balanceAfterUpdate("student", 365)).isEqualTo(10_025.00);
+            assertThat(balanceAfterUpdate("student", 366)).isEqualTo(10_000.00);
+        }
+
+        @Test
+        void premiumEarnsFivePercentAYearAfterFortyFiveDays() {
+            assertThat(balanceAfterUpdate("premium", 29)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("premium", 30)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("premium", 31)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("premium", 44)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("premium", 45)).isEqualTo(10_000.00);
+            assertThat(balanceAfterUpdate("premium", 46)).isEqualTo(10_041.67);
+        }
+
+        @Test
+        void misspelledAndUnknownPlansEarnNothing() {
+            Stream.of("Basic", "Student", "Premium", "basic ", "student ", "premium ", "gold")
+                    .forEach(planType -> assertThat(balanceAfterUpdate(planType, 100)).as(planType).isEqualTo(10_000.00));
+        }
+
+        @Test
+        void everyDepositInTheListIsUpdated() {
+            TimeDeposit basic = new TimeDeposit(1, "basic", BALANCE, 31);
+            TimeDeposit student = new TimeDeposit(2, "student", BALANCE, 31);
+            TimeDeposit premium = new TimeDeposit(3, "premium", BALANCE, 46);
+
+            calculator.updateBalance(List.of(basic, student, premium));
+
+            assertThat(basic.getBalance()).isEqualTo(10_008.33);
+            assertThat(student.getBalance()).isEqualTo(10_025.00);
+            assertThat(premium.getBalance()).isEqualTo(10_041.67);
+        }
+
+        @Test
+        void onlyTheBalanceChanges() {
+            TimeDeposit deposit = new TimeDeposit(7, "basic", BALANCE, 31);
+
+            calculator.updateBalance(List.of(deposit));
+
+            assertThat(deposit.getId()).isEqualTo(7);
+            assertThat(deposit.getPlanType()).isEqualTo("basic");
+            assertThat(deposit.getDays()).isEqualTo(31);
+        }
+
+        @Test
+        void theExampleDepositOfTheKataEarnsOneMonthOfBasicInterest() {
+            assertThat(balanceAfterUpdate("basic", 1_234_567.00, 45)).isEqualTo(1_235_595.81);
+        }
+
+        @Test
+        void anExactHalfCentOfInterestIsRoundedDown() {
+            assertThat(balanceAfterUpdate("basic", 1_002.00, 100)).isEqualTo(1_002.83);
+            assertThat(balanceAfterUpdate("student", 1_002.00, 100)).isEqualTo(1_004.50);
+            assertThat(balanceAfterUpdate("premium", 1_002.00, 100)).isEqualTo(1_006.17);
+        }
+
+        private double balanceAfterUpdate(String planType, int days) {
+            return balanceAfterUpdate(planType, BALANCE, days);
+        }
+
+        private double balanceAfterUpdate(String planType, double balance, int days) {
+            TimeDeposit deposit = new TimeDeposit(1, planType, balance, days);
+            calculator.updateBalance(List.of(deposit));
+            return deposit.getBalance();
         }
     }
 }
