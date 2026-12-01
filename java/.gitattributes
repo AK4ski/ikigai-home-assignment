@@ -1,0 +1,4 @@
+# The Unix wrapper script needs LF line endings, also when it is checked out on Windows.
+/mvnw text eol=lf
+# Windows command scripts need CRLF line endings, also when they are checked out elsewhere.
+*.cmd text eol=crlf
