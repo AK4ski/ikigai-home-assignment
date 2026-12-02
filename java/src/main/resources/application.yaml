@@ -5,6 +5,8 @@ spring:
     url: jdbc:postgresql://localhost:5433/timedeposits
     username: postgres
     password: postgres
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
   jpa:
     open-in-view: false
     hibernate:

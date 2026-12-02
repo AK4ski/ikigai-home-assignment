@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 
-@DataJpaTest
+@DataJpaTest(properties = "spring.flyway.locations=classpath:db/migration")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({TimeDepositPersistenceAdapter.class, TimeDepositPersistenceMapper.class})
 @Testcontainers
