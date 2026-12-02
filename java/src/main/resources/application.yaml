@@ -5,6 +5,10 @@ spring:
     url: jdbc:postgresql://localhost:5433/timedeposits
     username: postgres
     password: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 springdoc:
   api-docs:
