@@ -22,6 +22,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers
 class TimeDepositApiIT {
 
+    private static final String ONE_DEPOSIT_PER_PLAN = """
+            INSERT INTO time_deposits (id, plan_type, days, balance) VALUES
+                (1, 'basic', 31, 10000.00),
+                (2, 'premium', 45, 10000.00),
+                (3, 'student', 366, 10000.00);
+            """;
+
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
@@ -73,5 +80,41 @@ class TimeDepositApiIT {
                 .expectStatus().isOk()
                 .expectBody(String.class)
                 .value(body -> assertThat(body).contains("\"balance\":12345678901234567.89"));
+    }
+
+    @Test
+    @Sql(statements = ONE_DEPOSIT_PER_PLAN)
+    void aBalanceUpdateAddsOneMonthOfInterestToTheDepositsThatEarnIt() {
+        restTestClient.post().uri("/time-deposits/balance-updates").exchange()
+                .expectStatus().isNoContent();
+
+        restTestClient.get().uri("/time-deposits").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [
+                          {"id": 1, "planType": "basic", "balance": 10008.33, "days": 31, "withdrawals": []},
+                          {"id": 2, "planType": "premium", "balance": 10000.00, "days": 45, "withdrawals": []},
+                          {"id": 3, "planType": "student", "balance": 10000.00, "days": 366, "withdrawals": []}
+                        ]
+                        """, JsonCompareMode.STRICT);
+    }
+
+    @Test
+    @Sql(statements = ONE_DEPOSIT_PER_PLAN)
+    void aSecondBalanceUpdateAddsAnotherMonthOfInterestToTheStoredBalance() {
+        restTestClient.post().uri("/time-deposits/balance-updates").exchange()
+                .expectStatus().isNoContent();
+        restTestClient.post().uri("/time-deposits/balance-updates").exchange()
+                .expectStatus().isNoContent();
+
+        restTestClient.get().uri("/time-deposits").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [
+                          {"id": 1, "planType": "basic", "balance": 10016.67, "days": 31, "withdrawals": []},
+                          {"id": 2, "planType": "premium", "balance": 10000.00, "days": 45, "withdrawals": []},
+                          {"id": 3, "planType": "student", "balance": 10000.00, "days": 366, "withdrawals": []}
+                        ]
+                        """, JsonCompareMode.STRICT);
     }
 }
