@@ -11,6 +11,9 @@ spring:
       ddl-auto: validate
 
 springdoc:
+  # Swagger UI shows the contract in static/openapi.yaml. springdoc needs its own generated document switched on
+  # for the UI to work, so that document is kept empty: there is one description of the API, the contract.
+  paths-to-exclude: /**
   api-docs:
     enabled: true
   swagger-ui:
