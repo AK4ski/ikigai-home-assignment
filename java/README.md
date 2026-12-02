@@ -7,13 +7,13 @@ This folder holds the solution to the kata described in the [root README](../REA
 You need JDK 17 or newer and Docker. From this folder (`java/`):
 
 ```
-docker compose up -d
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
 In Windows PowerShell the second command is `.\mvnw.cmd spring-boot:run`. If `./mvnw` answers "Permission denied" on macOS or Linux, run `chmod +x mvnw` once.
 
-- `docker compose up -d` starts PostgreSQL 17 on host port 5433, so it does not collide with a PostgreSQL on 5432.
+- `docker compose up -d --wait` starts PostgreSQL 17 and waits until it accepts connections. It listens on host port 5433, so it does not collide with a PostgreSQL on 5432.
 - The application starts on `http://localhost:8080`. On its first start it creates the two tables and loads six demo deposits.
 
 To stop: `Ctrl+C`, then `docker compose down -v`. That also throws the data away, so the next start begins with fresh demo data.
@@ -43,6 +43,8 @@ The same with `curl`:
 curl http://localhost:8080/time-deposits
 curl -i -X POST http://localhost:8080/time-deposits/balance-updates
 ```
+
+In Windows PowerShell write `curl.exe`, because `curl` alone is an alias for a different command there.
 
 ## Run the tests
 
@@ -100,7 +102,7 @@ The original calculator held every rule in one if/else chain. Now each plan has 
 
 To add a plan of the same shape, add one entry to `InterestPolicies`. A plan with a different kind of rule (tiers, bonuses, anything that reads the deposit) is a new class that implements `InterestPolicy`, plus its entry.
 
-`TimeDeposit` is untouched, and `TimeDepositCalculator` keeps its public constructor and `updateBalance(List<TimeDeposit>)`, so code that uses the two shared classes still compiles and gets the same results.
+`TimeDeposit` is untouched, and `TimeDepositCalculator` keeps its public constructor and `updateBalance(List<TimeDeposit>)`, so code that uses the two shared classes still compiles and, for valid input, gets the same results.
 
 ## Decisions
 
@@ -110,7 +112,7 @@ To add a plan of the same shape, add one entry to `InterestPolicies`. A plan wit
 | Contract first, with a generated interface | The code cannot drift from the contract, and Swagger UI shows the contract itself |
 | snake_case names in the database | The SQL convention. The API keeps the names of the brief in its JSON |
 | Saving updates only the balance | An update cannot touch the plan, the days or the withdrawals |
-| Decimals for listing, `double` only inside the calculator | The shared calculator works in `double` and must not change. Everything around it uses exact decimals |
+| Decimals for listing, `double` only on the update path | The shared calculator works in `double` and must not change. A balance becomes a `double` when it is loaded for an update and a decimal again when it is saved. Listing never leaves decimals |
 | Flyway for the schema, Hibernate only validates | One place defines the tables |
 | Demo data as a separate, repeatable migration | The tests can leave it out, and it takes no schema version number |
 | Tests against a real PostgreSQL, without mocks | The queries and the transaction are what can go wrong |
@@ -129,7 +131,7 @@ Where the brief is silent, the behaviour of the original code decides.
 8. "Decimal" is `NUMERIC(19, 2)`, "Date" is `DATE`, and ids come from whoever inserts the rows.
 9. Balances are stored in whole cents, rounded half up, after each update.
 10. Swagger UI and the contract file are documentation, not API endpoints. The API has exactly the two operations.
-11. Invalid input, such as a missing plan type or balance, is out of scope, as the brief says.
+11. Invalid input, such as a missing plan type or balance, is out of scope, as the brief says. Its behaviour is not preserved in every case: a deposit without a plan type that is 30 days old or younger used to keep its balance and now fails.
 
 ## What the original code looked like
 
