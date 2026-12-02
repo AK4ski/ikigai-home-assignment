@@ -1,5 +1,7 @@
 # Time Deposit Refactoring Kata - Take-Home Assignment
 
+> **Solution.** The Java solution is in [`java/`](java/README.md): how to run it, how to try both endpoints in Swagger UI, the design, the assumptions and the known limitations. How AI was used is in [`AI_USAGE.md`](AI_USAGE.md). The brief below is unchanged.
+
 ## XA Bank Time Deposit
 
 ### Context

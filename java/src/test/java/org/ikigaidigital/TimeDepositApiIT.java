@@ -15,6 +15,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "spring.flyway.locations=classpath:db/migration")
@@ -116,5 +118,19 @@ class TimeDepositApiIT {
                           {"id": 3, "planType": "student", "balance": 10000.00, "days": 366, "withdrawals": []}
                         ]
                         """, JsonCompareMode.STRICT);
+    }
+
+    @Test
+    @Sql(statements = """
+            INSERT INTO time_deposits (id, plan_type, days, balance) VALUES
+                (1, 'basic', 31, 10000.00),
+                (2, 'basic', 31, 99999999999999999.99);
+            """)
+    void aBalanceUpdateThatFailsForOneDepositChangesNoBalance() {
+        restTestClient.post().uri("/time-deposits/balance-updates").exchange()
+                .expectStatus().is5xxServerError();
+
+        assertThat(jdbcClient.sql("SELECT balance FROM time_deposits ORDER BY id").query(BigDecimal.class).list())
+                .containsExactly(new BigDecimal("10000.00"), new BigDecimal("99999999999999999.99"));
     }
 }
