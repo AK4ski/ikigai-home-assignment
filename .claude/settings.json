@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw test *)",
+      "Bash(./mvnw verify *)",
+      "Bash(./mvnw clean verify *)",
+      "PowerShell(.\\mvnw.cmd test *)",
+      "PowerShell(.\\mvnw.cmd verify *)",
+      "PowerShell(.\\mvnw.cmd clean verify *)"
+    ],
+    "ask": [
+      "Edit(**/TimeDeposit.java)"
+    ],
+    "deny": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git -C * commit *)",
+      "Bash(git -C * push *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "PowerShell(git -C * commit *)",
+      "PowerShell(git -C * push *)"
+    ]
+  }
+}
